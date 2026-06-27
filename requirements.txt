@@ -1,0 +1,36 @@
+
+# ── Task 1: Telegram scraping ──────────────────────────────────────────────
+telethon~=1.36          # Async Telegram MTProto client
+python-dotenv~=1.0      # Load secrets from .env into os.environ
+
+# ── Task 2: Data warehouse & dbt ──────────────────────────────────────────
+dbt-postgres~=1.8       # dbt core + PostgreSQL adapter
+psycopg2-binary~=2.9    # PostgreSQL Python driver (binary = no compile step)
+SQLAlchemy~=2.0         # ORM / engine used by loader script and FastAPI
+pandas~=2.2             # DataFrame manipulation for JSON → PostgreSQL loading
+numpy~=1.26             # Numerical ops (also pulled in by ultralytics)
+
+# ── Task 3: Object detection (YOLOv8) ─────────────────────────────────────
+ultralytics~=8.2        # YOLOv8 (includes torch, torchvision, opencv-python-headless)
+Pillow~=10.3            # Image I/O alongside ultralytics
+
+# ── Task 4: Analytical API ────────────────────────────────────────────────
+fastapi~=0.111          # Async REST framework
+uvicorn[standard]~=0.30 # ASGI server with --reload support
+pydantic~=2.7           # Request/response validation (FastAPI v2 native)
+pydantic-settings~=2.3  # Settings class that reads from .env
+
+# ── Task 5: Pipeline orchestration ────────────────────────────────────────
+dagster~=1.7            # Orchestration core
+dagster-webserver~=1.7  # Dagster UI (replaces deprecated dagit)
+dagster-dbt~=0.23       # Native dbt ↔ Dagster asset integration
+dagster-postgres~=0.23  # Persist Dagster run history in PostgreSQL
+
+# ── Testing ────────────────────────────────────────────────────────────────
+pytest~=8.2             # Test runner (.github/workflows/unittests.yml)
+pytest-asyncio~=0.23    # Async test support for FastAPI endpoints
+httpx~=0.27             # Test client required by FastAPI TestClient
+
+# ── Utilities ─────────────────────────────────────────────────────────────
+loguru~=0.7             # Structured logging for scraper and pipeline scripts
+tqdm~=4.66              # Progress bars for scraping and YOLO detection loops

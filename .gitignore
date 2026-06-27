@@ -1,0 +1,80 @@
+# =============================================================================
+# .gitignore — medical-telegram-warehouse
+# =============================================================================
+
+# ── Secrets — NEVER commit ─────────────────────────────────────────────────
+.env
+.env.*
+*.env
+
+# ── Raw data lake & images (large files, not for version control) ──────────
+data/
+# NOTE: .gitkeep files inside data/ ARE tracked to preserve folder structure.
+# To keep them, add this exception:
+!data/**/.gitkeep
+
+# ── Python cache ───────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# ── Virtual environments ───────────────────────────────────────────────────
+.venv/
+venv/
+ENV/
+env/
+
+# ── Logs ──────────────────────────────────────────────────────────────────
+logs/*.log
+logs/*.txt
+# Keep the logs folder in git:
+!logs/.gitkeep
+
+# ── dbt generated artifacts ────────────────────────────────────────────────
+medical_warehouse/target/
+medical_warehouse/dbt_packages/
+medical_warehouse/logs/
+
+# ── YOLO model weights (large binaries — download at runtime) ──────────────
+*.pt
+*.onnx
+*.engine
+runs/
+
+# ── YOLO / scraper output CSVs ────────────────────────────────────────────
+*.csv
+
+# ── Dagster ───────────────────────────────────────────────────────────────
+.dagster/
+dagster.db
+history/
+
+# ── Jupyter ───────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# ── Testing ───────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# ── macOS ─────────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ── Windows ───────────────────────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── IDE ───────────────────────────────────────────────────────────────────
+.idea/
+*.swp
+*.swo
+
+# ── Docker ────────────────────────────────────────────────────────────────
+*.tar
