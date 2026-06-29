@@ -1,0 +1,42 @@
+# =============================================================================
+# medical_warehouse/profiles.yml
+# 10 Academy Week 8 | Kara Solutions
+#
+# IMPORTANT: This file is committed to Git because it uses env_var() calls —
+# no plain-text passwords are stored here.  Actual credentials live in .env.
+#
+# dbt reads this file from the path set in DBT_PROFILES_DIR (see .env / Dockerfile)
+# or from the default location: ~/.dbt/profiles.yml
+#
+# Reference: https://docs.getdbt.com/docs/core/connect-data-platform/profiles.yml
+# =============================================================================
+
+medical_warehouse:
+  target: dev   # default target; override with --target prod
+
+  outputs:
+
+    # ── Development — connects to local / Docker PostgreSQL ────────────────
+    dev:
+      type: postgres
+      host:     "{{ env_var('POSTGRES_HOST', 'localhost') }}"
+      port:     "{{ env_var('POSTGRES_PORT', '5432') | int }}"
+      dbname:   "{{ env_var('POSTGRES_DB',   'medical_warehouse') }}"
+      user:     "{{ env_var('POSTGRES_USER', 'warehouse_user') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      schema:   raw          # dbt default write schema (overridden per model layer)
+      threads:  4            # parallel model execution threads
+      keepalives_idle: 0     # disable TCP keepalive — safe for local dev
+      connect_timeout: 10
+
+    # ── Production (same DB, separate schema target) ───────────────────────
+    prod:
+      type: postgres
+      host:     "{{ env_var('POSTGRES_HOST') }}"
+      port:     "{{ env_var('POSTGRES_PORT', '5432') | int }}"
+      dbname:   "{{ env_var('POSTGRES_DB') }}"
+      user:     "{{ env_var('POSTGRES_USER') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      schema:   public
+      threads:  4
+      connect_timeout: 10

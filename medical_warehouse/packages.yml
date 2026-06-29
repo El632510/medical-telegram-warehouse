@@ -1,0 +1,14 @@
+# =============================================================================
+# medical_warehouse/packages.yml
+# 10 Academy Week 8 | Kara Solutions
+#
+# dbt packages extend the project with reusable macros.
+# dbt_utils is required by dim_channels.sql for generate_surrogate_key().
+#
+# Install: dbt deps   (run this once after cloning the project)
+# Reference: https://hub.getdbt.com/dbt-labs/dbt_utils/latest/
+# =============================================================================
+
+packages:
+  - package: dbt-labs/dbt_utils
+    version: [">=1.0.0", "<2.0.0"]

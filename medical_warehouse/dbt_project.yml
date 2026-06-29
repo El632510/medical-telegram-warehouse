@@ -1,0 +1,47 @@
+# =============================================================================
+# medical_warehouse/dbt_project.yml
+# 10 Academy Week 8 | Kara Solutions
+#
+# This is the main dbt project configuration file.
+# Reference: https://docs.getdbt.com/reference/dbt_project.yml
+# =============================================================================
+
+name: 'medical_warehouse'
+version: '1.0.0'
+config-version: 2
+
+# Path to profiles.yml (connection settings)
+# On Windows the default is C:\Users\<you>\.dbt\profiles.yml
+# We override it here to keep the profile inside the project for portability.
+profile: 'medical_warehouse'
+
+# ── Directory layout ──────────────────────────────────────────────────────
+model-paths:    ["models"]
+analysis-paths: ["analyses"]
+test-paths:     ["tests"]
+seed-paths:     ["seeds"]
+macro-paths:    ["macros"]
+snapshot-paths: ["snapshots"]
+
+# dbt generates compiled SQL and run artifacts here (excluded from Git)
+target-path:    "target"
+clean-targets:  ["target", "dbt_packages"]
+
+# ── Model configurations ──────────────────────────────────────────────────
+models:
+  medical_warehouse:
+
+    # staging/ — views over raw data, cheap to rebuild
+    staging:
+      +materialized: view
+      +schema: staging
+
+    # marts/ — physical tables for the analytical API and BI tools
+    marts:
+      +materialized: table
+      +schema: marts
+
+# ── Variable defaults ─────────────────────────────────────────────────────
+vars:
+  # Override at run time: dbt run --vars '{"start_date": "2026-01-01"}'
+  start_date: '2024-01-01'

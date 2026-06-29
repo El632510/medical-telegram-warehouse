@@ -1,0 +1,104 @@
+# =============================================================================
+# models/staging/schema.yml          ← filename MUST be exactly schema.yml
+# Task 2 — Staging Layer: Source Declaration + Tests + Documentation
+# 10 Academy Week 8 | Kara Solutions
+#
+# CRITICAL: dbt only reads files named schema.yml inside model-paths.
+# Save this file as:  medical_warehouse\models\staging\schema.yml
+# =============================================================================
+
+version: 2
+
+# ── Source declaration ────────────────────────────────────────────────────────
+# MUST live here because stg_telegram_messages.sql calls:
+#   {{ source('raw', 'telegram_messages') }}
+# dbt resolves source() by scanning every schema.yml under model-paths.
+sources:
+  - name: raw
+    description: "Raw Telegram messages loaded by src/load_to_postgres.py."
+    schema: raw
+    tables:
+      - name: telegram_messages
+        description: >
+          One row per Telegram message scraped from Ethiopian medical channels.
+          Populated by src/scraper.py (Task 1) and loaded by
+          src/load_to_postgres.py (Task 2). Not transformed here —
+          transformations happen in the staging and mart layers.
+        columns:
+          - name: message_id
+            description: "Unique message identifier assigned by Telegram."
+            tests: [not_null]
+          - name: channel_name
+            description: "Telegram channel username (without @)."
+            tests: [not_null]
+          - name: message_date
+            description: "UTC timestamp when the message was posted."
+          - name: message_text
+            description: "Full text content of the message."
+          - name: has_media
+            description: "TRUE if the message contains any media attachment."
+          - name: media_type
+            description: "'photo' | 'document' | 'other' | NULL."
+          - name: image_path
+            description: "Relative path to the downloaded image, or NULL."
+          - name: views
+            description: "Total view count as reported by the Telegram API."
+          - name: forwards
+            description: "Number of times the message was forwarded."
+          - name: scraped_at
+            description: "UTC timestamp when the scraper collected this record."
+
+# ── Staging model tests and documentation ─────────────────────────────────────
+models:
+  - name: stg_telegram_messages
+    description: >
+      Cleaned and standardised view over raw.telegram_messages.
+      Applies type casting, whitespace trimming, null-coalescing, and derives
+      message_length and has_image. Filters hard-invalid records
+      (NULL message_id, NULL channel_name, future-dated messages).
+      Grain: one row per Telegram message.
+    columns:
+      - name: message_id
+        description: "Telegram message ID cast to BIGINT — never null."
+        tests: [not_null]
+
+      - name: channel_name
+        description: "Trimmed channel username — never null or empty."
+        tests: [not_null]
+
+      - name: message_date
+        description: "UTC message timestamp cast to TIMESTAMPTZ."
+        tests: [not_null]
+
+      - name: message_date_day
+        description: "Date-only extract (UTC) used for FK join to dim_dates."
+        tests: [not_null]
+
+      - name: message_text
+        description: "Whitespace-trimmed message text. NULL for media-only posts."
+
+      - name: message_length
+        description: "Character count of message_text (0 for media-only posts)."
+        tests: [not_null]
+
+      - name: has_media
+        description: "TRUE if message contains any media."
+        tests: [not_null]
+
+      - name: has_image
+        description: "TRUE when a photo was downloaded and image_path is non-empty."
+        tests: [not_null]
+
+      - name: views
+        description: "View count coalesced to 0 where NULL."
+        tests: [not_null]
+
+      - name: forwards
+        description: "Forward count coalesced to 0 where NULL."
+        tests: [not_null]
+
+      - name: scraped_at
+        description: "UTC timestamp from the scraper run."
+
+      - name: loaded_at
+        description: "UTC timestamp when load_to_postgres.py inserted this row."

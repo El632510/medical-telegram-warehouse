@@ -1,0 +1,209 @@
+# =============================================================================
+# models/marts/schema.yml            ← save as: medical_warehouse\models\marts\schema.yml
+# Task 2 — Mart Layer Tests + Documentation
+# 10 Academy Week 8 | Kara Solutions
+#
+# dbt version: 1.8+ / 1.12 (used in this project)
+# In dbt 1.8+ the accepted_values test arguments must be nested under
+# the `config:` key with `arguments:` — the old flat `values:` syntax
+# is deprecated and causes warnings that become errors in future versions.
+#
+# Correct dbt 1.8+ syntax used throughout this file:
+#   - accepted_values:
+#       config:
+#         values: [...]          ← WRONG (that's the old way too)
+#
+# Actually the correct dbt 1.8+ syntax is:
+#   - name: accepted_values
+#     config:
+#       values: [...]            ← also wrong
+#
+# The ACTUAL correct syntax for dbt >= 1.8 is the `arguments` property:
+#   - accepted_values:
+#       arguments:
+#         values: [...]          ← this is what dbt 1.12 expects
+# =============================================================================
+
+version: 2
+
+models:
+
+  # ── dim_channels ─────────────────────────────────────────────────────────────
+  - name: dim_channels
+    description: >
+      Channel dimension. One row per Telegram channel.
+      Derived from the distinct set of channels present in the staging layer.
+    columns:
+      - name: channel_key
+        description: "Surrogate primary key — MD5 hash of channel_name."
+        tests:
+          - unique
+          - not_null
+
+      - name: channel_name
+        description: "Telegram channel username (without @)."
+        tests:
+          - unique
+          - not_null
+
+      - name: channel_type
+        description: "Business classification: Pharmaceutical | Cosmetics | Medical."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Pharmaceutical', 'Cosmetics', 'Medical']
+
+      - name: first_post_date
+        description: "Timestamp of the earliest scraped message in this channel."
+        tests: [not_null]
+
+      - name: last_post_date
+        description: "Timestamp of the most recent scraped message in this channel."
+        tests: [not_null]
+
+      - name: total_posts
+        description: "Total number of messages scraped from this channel."
+        tests: [not_null]
+
+      - name: avg_views
+        description: "Mean view count across all messages in this channel."
+
+  # ── dim_dates ────────────────────────────────────────────────────────────────
+  - name: dim_dates
+    description: >
+      Date dimension. One row per unique calendar day present in staging data.
+      Provides date attributes for slicing the fact table.
+    columns:
+      - name: date_key
+        description: "Surrogate PK — integer YYYYMMDD (e.g. 20260628)."
+        tests:
+          - unique
+          - not_null
+
+      - name: full_date
+        description: "The calendar date (DATE type)."
+        tests:
+          - unique
+          - not_null
+
+      - name: day_of_week
+        description: "ISO day-of-week: 1 = Monday, 7 = Sunday."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7]
+
+      - name: day_name
+        description: "Full name of the day (PostgreSQL pads to 9 chars, e.g. 'Monday   ')."
+        tests: [not_null]
+
+      - name: week_of_year
+        description: "ISO week number: 1–53."
+        tests: [not_null]
+
+      - name: month
+        description: "Month number: 1–12."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+      - name: month_name
+        description: "Full month name (e.g. 'January   ')."
+        tests: [not_null]
+
+      - name: quarter
+        description: "Quarter number: 1–4."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4]
+
+      - name: year
+        description: "Four-digit year."
+        tests: [not_null]
+
+      - name: is_weekend
+        description: "TRUE for Saturday and Sunday, FALSE otherwise."
+        tests: [not_null]
+
+  # ── fct_messages ─────────────────────────────────────────────────────────────
+  - name: fct_messages
+    description: >
+      Central fact table of the star schema.
+      Grain: one row per Telegram message.
+      References dim_channels and dim_dates via surrogate foreign keys.
+    tests:
+      # The true grain of fct_messages is (message_id + channel_key).
+      # The same Telegram message_id can legitimately appear in different
+      # channels (e.g. a forwarded message). Uniqueness is on the composite.
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - message_id
+            - channel_key
+    columns:
+      - name: message_id
+        description: "Degenerate dimension — natural Telegram message ID."
+        tests:
+          - not_null
+          # message_id is unique WITHIN a channel but the same ID can appear
+          # across different channels. Uniqueness is enforced on the composite
+          # key (message_id, channel_key) via the custom test below.
+          # Removing the standalone unique test prevents the false FAIL.
+
+      - name: channel_key
+        description: "Foreign key → dim_channels.channel_key."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_channels')
+              field: channel_key
+
+      - name: date_key
+        description: "Foreign key → dim_dates.date_key."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_dates')
+              field: date_key
+
+      - name: message_text
+        description: "Cleaned text content (NULL for media-only messages)."
+
+      - name: message_length
+        description: "Character count of message_text (0 for media-only)."
+        tests: [not_null]
+
+      - name: views
+        description: "View count — non-negative integer."
+        tests: [not_null]
+
+      - name: forwards
+        description: "Forward count — non-negative integer."
+        tests: [not_null]
+
+      - name: has_image
+        description: "TRUE when a photo was downloaded for this message."
+        tests: [not_null]
+
+      - name: scraped_at
+        description: "UTC timestamp when the scraper collected this message."
+
+  # ── fct_image_detections ─────────────────────────────────────────────────────
+  - name: fct_image_detections
+    description: >
+      YOLO object detection results joined to the message fact table.
+      Populated in Task 3. Placeholder returns zero rows until then.
+    columns:
+      - name: message_id
+        description: "FK to fct_messages.message_id."
+      - name: channel_key
+        description: "FK to dim_channels.channel_key."
+      - name: date_key
+        description: "FK to dim_dates.date_key."
+      - name: detected_class
+        description: "YOLO detected object class label (e.g. 'bottle', 'person')."
+      - name: confidence_score
+        description: "Detection confidence score 0.0–1.0."
+      - name: image_category
+        description: "'promotional' | 'product_display' | 'lifestyle' | 'other'."
