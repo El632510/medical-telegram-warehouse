@@ -192,18 +192,51 @@ models:
   # ── fct_image_detections ─────────────────────────────────────────────────────
   - name: fct_image_detections
     description: >
-      YOLO object detection results joined to the message fact table.
-      Populated in Task 3. Placeholder returns zero rows until then.
+      YOLOv8 object detection results joined to the message fact table.
+      Grain: one row per detected object per message. Messages with no
+      detected objects have exactly one row with detected_class = NULL.
+      Populated by src/yolo_detect.py + src/load_detections.py (Task 3).
     columns:
       - name: message_id
-        description: "FK to fct_messages.message_id."
+        description: "FK to fct_messages.message_id (not unique — multiple detections per message)."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('fct_messages')
+              field: message_id
+
       - name: channel_key
         description: "FK to dim_channels.channel_key."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_channels')
+              field: channel_key
+
       - name: date_key
         description: "FK to dim_dates.date_key."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_dates')
+              field: date_key
+
+      - name: detection_index
+        description: >
+          1-based index disambiguating multiple objects of the same class
+          detected in one image. 0 for the placeholder row when no objects
+          were detected.
+        tests: [not_null]
+
       - name: detected_class
-        description: "YOLO detected object class label (e.g. 'bottle', 'person')."
+        description: "YOLO COCO class label (e.g. 'bottle', 'person'). NULL when no objects were detected."
+
       - name: confidence_score
-        description: "Detection confidence score 0.0–1.0."
+        description: "YOLO detection confidence score, 0.0–1.0. NULL when no objects were detected."
+
       - name: image_category
-        description: "'promotional' | 'product_display' | 'lifestyle' | 'other'."
+        description: "Business classification derived from detected objects."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['promotional', 'product_display', 'lifestyle', 'other']

@@ -48,6 +48,39 @@ sources:
           - name: scraped_at
             description: "UTC timestamp when the scraper collected this record."
 
+      # ── Task 3: YOLO detection results ──────────────────────────────────
+      - name: image_detections
+        description: >
+          YOLOv8 object detection results, one row per detected object per
+          image. Populated by src/yolo_detect.py (writes CSV) and
+          src/load_detections.py (loads CSV into this table). Messages with
+          no detected objects appear as one row with detected_class = NULL.
+        columns:
+          - name: message_id
+            description: "Telegram message ID this detection belongs to."
+            tests: [not_null]
+          - name: channel_name
+            description: "Telegram channel username — joins to dim_channels via fct_messages."
+            tests: [not_null]
+          - name: image_path
+            description: "Relative path to the source image file."
+          - name: detection_index
+            description: >
+              1-based index disambiguating multiple objects of the same class
+              detected in one image (e.g. two bottles = index 1 and 2).
+              0 for the placeholder row when no objects were detected.
+            tests: [not_null]
+          - name: detected_class
+            description: "YOLO COCO class label, e.g. 'person', 'bottle'. NULL if no objects detected."
+          - name: confidence_score
+            description: "YOLO detection confidence, 0.0–1.0. NULL if no objects detected."
+          - name: image_category
+            description: "Business classification: promotional | product_display | lifestyle | other."
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ['promotional', 'product_display', 'lifestyle', 'other']
+
 # ── Staging model tests and documentation ─────────────────────────────────────
 models:
   - name: stg_telegram_messages
